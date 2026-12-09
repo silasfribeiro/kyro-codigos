@@ -34,6 +34,8 @@
   td.id { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
   h2 { font-size: 12px; color: #8f8f8f; text-transform: uppercase; letter-spacing: .08em; margin: 40px 0 0; }
   ol { color: #c8c8c8; padding-left: 20px; font-size: 15px; }
+  label.check { display: flex; gap: 10px; align-items: flex-start; text-transform: none; letter-spacing: 0; font-size: 14px; color: #c8c8c8; margin-top: 18px; }
+  label.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
 </style>
 </head>
 <body>
@@ -74,6 +76,7 @@
     <input id="id" class="mono" placeholder="XXXX-XXXX" maxlength="12" autocomplete="off" autocapitalize="characters">
     <label for="name">Nome do cliente (aparece no app)</label>
     <input id="name" placeholder="Ex.: João Silva" maxlength="60" autocomplete="off">
+    <label class="check"><input type="checkbox" id="owner"> Código de dono (só para o seu celular: libera o canal de teste e o botão de liberar versões)</label>
     <button id="go">Gerar código</button>
     <div class="err" id="err"></div>
 
@@ -140,8 +143,8 @@ async function pinKey(pin, salt) {
     { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
-async function generate(id, name) {
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signingKey, enc.encode("KYRO-LIC-1|" + id + "|" + name)));
+async function generate(id, name, owner) {
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signingKey, enc.encode((owner ? "KYRO-OWNER-1|" : "KYRO-LIC-1|") + id + "|" + name)));
   return b64url(enc.encode(name)) + "." + b64url(sig);
 }
 
@@ -195,11 +198,12 @@ $("go").onclick = async () => {
   const id = normalizeId($("id").value), name = $("name").value.trim();
   if (!id) { err.textContent = "ID inválido. São 8 letras/números, no formato XXXX-XXXX."; return; }
   try {
-    const code = await generate(id, name);
+    const owner = $("owner").checked;
+    const code = await generate(id, name, owner);
     $("id").value = id;
     $("code").textContent = code; $("out").classList.remove("hidden");
-    message = "Seu código de ativação do Kyro (só funciona no celular " + id + "):\n\n" + code;
-    const h = history(); h.push({ date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), id, name });
+    message = owner ? code : "Seu código de ativação do Kyro (só funciona no celular " + id + "):\n\n" + code;
+    const h = history(); h.push({ date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), id, name: owner ? name + " (dono)" : name });
     localStorage.setItem(HIST, JSON.stringify(h)); renderHistory();
   } catch (e) { err.textContent = "Erro ao gerar: " + e.message; }
 };
