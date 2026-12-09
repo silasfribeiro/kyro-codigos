@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kyro · Códigos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; color: #f5f5f5; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 32px 20px 48px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  header img { width: 34px; height: 34px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: .02em; }
+  p.sub { color: #8f8f8f; margin: 0 0 24px; font-size: 15px; }
+  label { display: block; color: #8f8f8f; font-size: 12px; margin: 18px 0 6px; text-transform: uppercase; letter-spacing: .08em; }
+  input { width: 100%; background: #161616; color: #f5f5f5; border: 1px solid #3a3a3a; padding: 13px 14px; font-size: 18px; border-radius: 0; }
+  input.mono { font-family: ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  input:focus { outline: none; border-color: #f5f5f5; }
+  button { margin-top: 22px; width: 100%; background: #f5f5f5; color: #0a0a0a; border: 0; padding: 15px; font-size: 16px; font-weight: 600; cursor: pointer;
+           clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+  button.ghost { background: transparent; color: #f5f5f5; border: 1px solid #3a3a3a; clip-path: none; margin-top: 10px; }
+  button.link { background: none; color: #8f8f8f; clip-path: none; font-weight: 400; font-size: 14px; padding: 8px; }
+  .card { margin-top: 24px; background: #161616; padding: 16px; }
+  .card code { display: block; word-break: break-all; font: 14px/1.5 ui-monospace, Consolas, monospace; }
+  .err { color: #ff8a80; margin-top: 12px; min-height: 1.5em; font-size: 15px; }
+  .hidden { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  td { padding: 7px 8px 7px 0; border-bottom: 1px solid #1f1f1f; color: #c8c8c8; vertical-align: top; }
+  td.id { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+  h2 { font-size: 12px; color: #8f8f8f; text-transform: uppercase; letter-spacing: .08em; margin: 40px 0 0; }
+  ol { color: #c8c8c8; padding-left: 20px; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon.svg" alt=""><h1>Kyro · Códigos</h1></header>
+
+  <!-- 1. Primeira vez neste aparelho: importar a chave -->
+  <section id="setup" class="hidden">
+    <p class="sub">Primeira vez neste aparelho. A chave que gera os códigos não fica neste site: você importa uma vez e ela fica guardada só neste navegador, protegida por uma senha.</p>
+    <ol>
+      <li>Toque em <b>Escolher arquivo da chave</b> e selecione o <b>gerador-de-codigos.html</b> (ou o chave-privada.pem).</li>
+      <li>Crie uma senha de pelo menos 6 caracteres.</li>
+    </ol>
+    <label for="keyfile">Arquivo da chave</label>
+    <input id="keyfile" type="file">
+    <label for="newpin">Crie uma senha</label>
+    <input id="newpin" type="password" autocomplete="new-password">
+    <label for="newpin2">Repita a senha</label>
+    <input id="newpin2" type="password" autocomplete="new-password">
+    <button id="save">Guardar chave neste aparelho</button>
+    <div class="err" id="setupErr"></div>
+  </section>
+
+  <!-- 2. Bloqueado -->
+  <section id="locked" class="hidden">
+    <p class="sub">Digite sua senha para gerar códigos.</p>
+    <label for="pin">Senha</label>
+    <input id="pin" type="password" autocomplete="current-password">
+    <button id="unlock">Entrar</button>
+    <div class="err" id="lockErr"></div>
+    <button class="link" id="forget1">Esqueci a senha (importar a chave de novo)</button>
+  </section>
+
+  <!-- 3. Gerador -->
+  <section id="app" class="hidden">
+    <p class="sub">Peça ao cliente o ID que aparece na tela de ativação do Kyro.</p>
+    <label for="id">ID do celular do cliente</label>
+    <input id="id" class="mono" placeholder="XXXX-XXXX" maxlength="12" autocomplete="off" autocapitalize="characters">
+    <label for="name">Nome do cliente (aparece no app)</label>
+    <input id="name" placeholder="Ex.: João Silva" maxlength="60" autocomplete="off">
+    <button id="go">Gerar código</button>
+    <div class="err" id="err"></div>
+
+    <div class="card hidden" id="out">
+      <label style="margin-top:0">Código de ativação</label>
+      <code id="code"></code>
+      <button class="ghost" id="share">Enviar para o cliente</button>
+      <button class="ghost" id="copy">Copiar</button>
+    </div>
+
+    <h2>Códigos gerados neste aparelho</h2>
+    <table id="hist"></table>
+
+    <h2>Aparelho</h2>
+    <button class="ghost" id="lock">Bloquear</button>
+    <button class="link" id="forget2">Apagar a chave deste aparelho</button>
+  </section>
+</main>
+<script>
+// Chave pública que está dentro do app Kyro: confere se a chave importada é a certa.
+const APP_PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtqDIr3N+4tBfAXueg71nDih9Kxx52Yd2W/3EIBFvBT+FXG5yreQNkZQ9YKxkOfHgcdoIOCAkpAuysZ/Fj7DgOw==";
+const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const STORE = "kyro-key-v1", HIST = "kyro-codes";
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+let signingKey = null, message = "";
+
+function show(which) { for (const s of ["setup", "locked", "app"]) $(s).classList.toggle("hidden", s !== which); }
+function b64(bytes) { let s = ""; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s); }
+function unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function b64url(bytes) { return b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+
+function normalizeId(s) {
+  s = s.toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  if (s.length !== 8 || [...s].some(c => !ALPHABET.includes(c))) return null;
+  return s.slice(0, 4) + "-" + s.slice(4);
+}
+
+/** Aceita o gerador antigo (.html), um .pem ou o texto base64 da chave. */
+function extractKey(text) {
+  const m = text.match(/PRIVATE_KEY\s*=\s*"([A-Za-z0-9+/=]+)"/);
+  if (m) return m[1];
+  if (text.includes("BEGIN PRIVATE KEY")) return text.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const t = text.replace(/\s+/g, "");
+  if (/^[A-Za-z0-9+/=]{100,}$/.test(t)) return t;
+  return null;
+}
+
+async function importSigning(pkcs8, extractable = false) {
+  return crypto.subtle.importKey("pkcs8", unb64(pkcs8), { name: "ECDSA", namedCurve: "P-256" }, extractable, ["sign"]);
+}
+
+/** A chave privada corresponde à pública do app? */
+async function matchesApp(pkcs8) {
+  const jwk = await crypto.subtle.exportKey("jwk", await importSigning(pkcs8, true));
+  const spki = unb64(APP_PUBLIC_KEY);
+  const point = spki.slice(spki.length - 64);
+  return jwk.x === b64url(point.slice(0, 32)) && jwk.y === b64url(point.slice(32));
+}
+
+async function pinKey(pin, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+async function generate(id, name) {
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signingKey, enc.encode("KYRO-LIC-1|" + id + "|" + name)));
+  return b64url(enc.encode(name)) + "." + b64url(sig);
+}
+
+function history() { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch { return []; } }
+function renderHistory() {
+  const t = $("hist"); t.innerHTML = "";
+  const h = history().slice().reverse();
+  if (!h.length) { t.innerHTML = '<tr><td>Nenhum ainda.</td></tr>'; return; }
+  h.forEach(x => {
+    const tr = document.createElement("tr");
+    for (const [v, cls] of [[x.date, ""], [x.id, "id"], [x.name || "—", ""]]) {
+      const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; tr.appendChild(td);
+    }
+    t.appendChild(tr);
+  });
+}
+
+$("save").onclick = async () => {
+  const err = $("setupErr"); err.textContent = "";
+  const file = $("keyfile").files[0];
+  const pin = $("newpin").value;
+  if (!file) { err.textContent = "Escolha o arquivo da chave."; return; }
+  if (pin.length < 6) { err.textContent = "A senha precisa ter pelo menos 6 caracteres."; return; }
+  if (pin !== $("newpin2").value) { err.textContent = "As senhas não são iguais."; return; }
+  try {
+    const pkcs8 = extractKey(await file.text());
+    if (!pkcs8) { err.textContent = "Não achei a chave nesse arquivo."; return; }
+    if (!(await matchesApp(pkcs8))) { err.textContent = "Essa chave não é a do Kyro."; return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await pinKey(pin, salt), enc.encode(pkcs8)));
+    localStorage.setItem(STORE, JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(ct) }));
+    signingKey = await importSigning(pkcs8);
+    $("keyfile").value = ""; $("newpin").value = ""; $("newpin2").value = "";
+    renderHistory(); show("app");
+  } catch (e) { err.textContent = "Não foi possível importar: " + e.message; }
+};
+
+$("unlock").onclick = async () => {
+  const err = $("lockErr"); err.textContent = "";
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(s.iv) }, await pinKey($("pin").value, unb64(s.salt)), unb64(s.ct));
+    signingKey = await importSigning(new TextDecoder().decode(plain));
+    $("pin").value = ""; renderHistory(); show("app");
+  } catch { err.textContent = "Senha errada."; }
+};
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") $("unlock").click(); });
+
+$("go").onclick = async () => {
+  const err = $("err"); err.textContent = "";
+  const id = normalizeId($("id").value), name = $("name").value.trim();
+  if (!id) { err.textContent = "ID inválido. São 8 letras/números, no formato XXXX-XXXX."; return; }
+  try {
+    const code = await generate(id, name);
+    $("id").value = id;
+    $("code").textContent = code; $("out").classList.remove("hidden");
+    message = "Seu código de ativação do Kyro (só funciona no celular " + id + "):\n\n" + code;
+    const h = history(); h.push({ date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), id, name });
+    localStorage.setItem(HIST, JSON.stringify(h)); renderHistory();
+  } catch (e) { err.textContent = "Erro ao gerar: " + e.message; }
+};
+async function flash(btn, text) { const old = btn.textContent; btn.textContent = text; setTimeout(() => btn.textContent = old, 1500); }
+$("copy").onclick = async () => { await navigator.clipboard.writeText(message); flash($("copy"), "Copiado!"); };
+$("share").onclick = async () => {
+  if (navigator.share) { try { await navigator.share({ text: message }); } catch {} }
+  else { await navigator.clipboard.writeText(message); flash($("share"), "Copiado! Cole na conversa"); }
+};
+$("lock").onclick = () => { signingKey = null; $("out").classList.add("hidden"); show("locked"); };
+function forget() {
+  if (!confirm("Apagar a chave deste aparelho? Você vai precisar importar o arquivo de novo.")) return;
+  localStorage.removeItem(STORE); signingKey = null; show("setup");
+}
+$("forget1").onclick = forget; $("forget2").onclick = forget;
+
+if (!window.isSecureContext || !crypto.subtle) {
+  document.querySelector("main").insertAdjacentHTML("beforeend", '<p class="err">Este navegador bloqueou a criptografia. Abra pelo link https do gerador.</p>');
+}
+show(localStorage.getItem(STORE) ? "locked" : "setup");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
